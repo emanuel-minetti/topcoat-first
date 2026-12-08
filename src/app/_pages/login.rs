@@ -8,6 +8,7 @@ use crate::components::input::input;
 use crate::db::db;
 use topcoat::Result;
 use topcoat::context::{Cx, try_context};
+use topcoat::cookie::{cookies, Cookies};
 use topcoat::internal::serde::Deserialize;
 use topcoat::l10n::{locale, Translation};
 use topcoat::router::content::Form;
@@ -159,7 +160,7 @@ async fn submit(cx: &Cx, Form(credentials): Form<Credentials>) -> Result<SeeOthe
     if username_error.is_none() && password_error.is_none() {
         if let Some(user) = User::authenticate(cx, &username, password).await? {
             persist_session(cx, &user).await?;
-            adjust_context(cx, &user).await;
+            adjust_lang_cookie(cx, &user);
             return Ok(see_other(href!(crate::app::home).resolve(cx)));
         } else {
             login_error = Some(LoginError::InvalidCredentials);
@@ -194,11 +195,9 @@ async fn persist_session(cx: &Cx, user: &User) -> Result<()> {
     Ok(())
 }
 
-async fn adjust_context(cx: &Cx, user: &User) -> Result<()> {
+fn adjust_lang_cookie(cx: &Cx, user: &User) {
     if !locale(cx).to_string().eq(&user.language.to_string()) {
-        println!("Locale from context: {}", locale(cx).to_string());
-        println!("Language from user (DB): {}", &user.language.to_string());
+        // set or update cookie
+        cookies(cx).add(("lang", user.language.to_string()));
     }
-
-    Ok(())
 }
