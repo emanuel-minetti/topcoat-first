@@ -9,7 +9,7 @@ use crate::db::db;
 use topcoat::Result;
 use topcoat::context::{Cx, try_context};
 use topcoat::internal::serde::Deserialize;
-use topcoat::l10n::Translation;
+use topcoat::l10n::{locale, Translation};
 use topcoat::router::content::Form;
 use topcoat::router::error::{SeeOther, internal_server_error, rewrite, see_other};
 use topcoat::router::{Body, Method, href, page, route};
@@ -159,13 +159,14 @@ async fn submit(cx: &Cx, Form(credentials): Form<Credentials>) -> Result<SeeOthe
     if username_error.is_none() && password_error.is_none() {
         if let Some(user) = User::authenticate(cx, &username, password).await? {
             persist_session(cx, &user).await?;
+            adjust_context(cx, &user).await;
             return Ok(see_other(href!(crate::app::home).resolve(cx)));
         } else {
             login_error = Some(LoginError::InvalidCredentials);
         }
     }
 
-    // Rewrite the POST to keep the submitted email and errors in the request context.
+    // Rewrite the POST to keep the submitted username and errors in the request context.
     Err(rewrite(href!(page).resolve(cx), Body::empty())
         .method(Method::GET)
         .with(LoginFailed {
@@ -189,6 +190,15 @@ async fn persist_session(cx: &Cx, user: &User) -> Result<()> {
     .exec(&mut db(cx))
     .await
     .expect("Failed to persist session");
+
+    Ok(())
+}
+
+async fn adjust_context(cx: &Cx, user: &User) -> Result<()> {
+    if !locale(cx).to_string().eq(&user.language.to_string()) {
+        println!("Locale from context: {}", locale(cx).to_string());
+        println!("Language from user (DB): {}", &user.language.to_string());
+    }
 
     Ok(())
 }

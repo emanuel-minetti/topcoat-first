@@ -21,6 +21,10 @@ pub async fn page(cx: &Cx) -> topcoat::Result<impl View> {
             "The user is: "
             <i>(user.name)</i>
         </p>
+        <p>
+            "The user lang is: "
+            <i>(user.language.to_string())</i>
+        </p>
     })
 }
 

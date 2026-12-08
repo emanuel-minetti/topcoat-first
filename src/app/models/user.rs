@@ -18,7 +18,7 @@ pub struct User {
     username: String,
 
     pub(crate) name: String,
-    language: Language,
+    pub(crate) language: Language,
     password_hash: String,
 }
 
