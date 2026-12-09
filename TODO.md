@@ -1,4 +1,5 @@
 - Add logging out.
 - Add testing.
-- Add Footer
+- Add Footer.
+- Make deployable in production or testing.
 - Modularize l10n (Optional)
