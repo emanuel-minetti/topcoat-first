@@ -15,7 +15,10 @@ use topcoat::router::error::redirect;
 use topcoat::router::href;
 use topcoat::runtime::{Event, shard, signal};
 use topcoat::view::{View, attributes, class, component, view};
+use crate::app::_pages::current_user;
+use crate::app::models::language::Language;
 use crate::components::tooltip::{tooltip, tooltip_content};
+use crate::db::db;
 
 const LOGO: Asset = asset!("assets/logo.svg");
 const GERMAN_FLAG: IconData = iconify::iconify_icon!("openmoji:flag-germany");
@@ -111,16 +114,24 @@ async fn lang_select(cx: &Cx) -> Result<impl View> {
                 </option>
             )
         </span>
-        set_lang_cookie(lang: lang_signal.get())
+        set_lang_cookie_and_update_user(lang: lang_signal.get())
     ))
 }
 
 #[shard]
-async fn set_lang_cookie(cx: &Cx, lang: String) -> Result<impl View> {
+async fn set_lang_cookie_and_update_user(cx: &Cx, lang: String) -> Result<impl View> {
     if lang != topcoat::l10n::locale(cx).to_string()
         && ["en", "de"].contains(&lang.to_lowercase().as_str())
     {
         cookies(cx).add(("lang", lang.to_owned()));
+        // update lang in DB
+        let user_option = current_user(cx).await?;
+        if user_option.is_some() {
+            user_option.unwrap().update()
+                .language(Language::from(lang))
+                .exec(&mut db(cx))
+                .await?;
+        }
         return Err::<(), topcoat::Error>(redirect("/home").into());
     }
     Ok(())
