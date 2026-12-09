@@ -50,22 +50,28 @@ pub async fn current_user(cx: &Cx) -> Result<Option<User>> {
 }
 
 async fn load_session_user(cx: &Cx, token_hash: &TokenHash) -> Result<Option<User>> {
-    let session: Session = Session::get_by_token_hash(&mut db(cx), token_hash.to_vec()).await?;
-    let now = jiff::Timestamp::now();
-    if session.expires_at < now {
-        return Ok(None);
-    }
-    if session
-        .revoked_at
-        .is_some_and(|revoked_at| revoked_at < now)
-    {
-        return Ok(None);
+    let session_result = Session::get_by_token_hash(&mut db(cx), token_hash.to_vec()).await;
+    match session_result {
+        Ok(session) => {
+            let now = jiff::Timestamp::now();
+            if session.expires_at < now {
+                return Ok(None);
+            }
+            if session
+                .revoked_at
+                .is_some_and(|revoked_at| revoked_at < now)
+            {
+                return Ok(None);
+            }
+
+            let user = User::get_by_id(&mut db(cx), session.user_id).await?;
+            refresh_session(cx).await?;
+
+            Ok(Some(user.clone()))
+        }
+        Err(_) => {Ok(None)}
     }
 
-    let user = User::get_by_id(&mut db(cx), session.user_id).await?;
-    refresh_session(cx).await?;
-
-    Ok(Some(user.clone()))
 }
 
 async fn refresh_session(cx: &Cx) -> Result<()> {
