@@ -1,10 +1,15 @@
 use crate::app::_pages::home::page;
 use crate::app::_pages::imprint::imprint;
+use crate::app::_pages::{current_user, current_user_with_expiry};
+use crate::app::models::language::Language;
 use crate::app::t;
 use crate::components::navigation_menu::*;
 use crate::components::select::select;
+use crate::components::tooltip::{tooltip, tooltip_content};
+use crate::db::db;
 
 use std::convert::Into;
+use jiff::Timestamp;
 use topcoat::Result;
 use topcoat::asset::{Asset, asset};
 use topcoat::context::Cx;
@@ -15,10 +20,6 @@ use topcoat::router::error::redirect;
 use topcoat::router::href;
 use topcoat::runtime::{Event, shard, signal};
 use topcoat::view::{View, attributes, class, component, view};
-use crate::app::_pages::current_user;
-use crate::app::models::language::Language;
-use crate::components::tooltip::{tooltip, tooltip_content};
-use crate::db::db;
 
 const LOGO: Asset = asset!("assets/logo.svg");
 const GERMAN_FLAG: IconData = iconify::iconify_icon!("openmoji:flag-germany");
@@ -56,10 +57,36 @@ pub async fn header(cx: &Cx) -> Result<impl View> {
             )
             navigation_menu_item(
                 attrs: attributes! { class=(class!("ml-auto")) },
+                login_timer()
+            )
+            navigation_menu_item(
+                attrs: attributes! { class=(class!("ml-4")) },
                 lang_select()
             )
         )
     })
+}
+
+#[component]
+async fn login_timer(cx: &Cx) -> Result<impl View> {
+    let (render_string, expires_at_millis) = match current_user_with_expiry(cx).await? {
+        Some((_, expires_at)) => {
+            let remaining_millis = expires_at
+                .as_millisecond()
+                .saturating_sub(Timestamp::now().as_millisecond())
+                .max(0);
+            let minutes_to_expiration = remaining_millis / 60_000
+                + if remaining_millis % 60_000 > 0 { 1 } else { 0 };
+
+            (
+                format!("{minutes_to_expiration}"),
+                Some(expires_at.as_millisecond()),
+            )
+        }
+        None => ("-".to_owned(), None),
+    };
+
+    Ok(view!(<span data-expires-at=(expires_at_millis)>(render_string)</span>))
 }
 
 #[component]
