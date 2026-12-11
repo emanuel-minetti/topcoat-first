@@ -5,6 +5,7 @@ english = Englisch
 german = Deutsch
 
 lang_tooltip = Wählen Sie Ihre Sprache
+timer_tooltip = Minuten bis zur automatischen Abmeldung
 
 login_intro = Bitte melden Sie sich an
 login_username = Benutzername

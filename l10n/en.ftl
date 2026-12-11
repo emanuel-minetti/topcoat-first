@@ -5,6 +5,7 @@ english = English
 german = German
 
 lang_tooltip = Choose Your Language
+timer_tooltip = Minutes until automatic logout
 
 login_intro = Please login
 login_username = Username

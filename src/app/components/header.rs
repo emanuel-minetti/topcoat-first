@@ -56,7 +56,7 @@ pub async fn header(cx: &Cx) -> Result<impl View> {
                 )
             )
             navigation_menu_item(
-                attrs: attributes! { class=(class!("ml-auto")) },
+                attrs: attributes! { class=(class!("ml-auto font-semibold")) },
                 login_timer()
             )
             navigation_menu_item(
@@ -86,7 +86,12 @@ async fn login_timer(cx: &Cx) -> Result<impl View> {
         None => ("-".to_owned(), None),
     };
 
-    Ok(view!(<span data-expires-at=(expires_at_millis)>(render_string)</span>))
+    Ok(view!(
+        tooltip(
+        <span data-expires-at=(expires_at_millis)>(render_string)</span>
+        tooltip_content((t!(timer_tooltip)))
+        )
+    ))
 }
 
 #[component]
